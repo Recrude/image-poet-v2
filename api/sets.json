@@ -1,0 +1,12 @@
+{
+    "sets": [
+        {
+            "name": "sample_v2",
+            "total": 30,
+            "ok": 30,
+            "failed": 0,
+            "scored": 30
+        }
+    ],
+    "default": "sample_v2"
+}

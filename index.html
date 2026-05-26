@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang=en>
+<head>
+<meta charset=utf-8>
+<meta name=viewport content="width=device-width, initial-scale=1">
+<title>Image Poet</title>
+<meta name=description content="">
+<style>
+:root {
+  --bg: #fafafa;
+  --fg: #1a1a1a;
+  --line: #1a1a1a;
+  --muted: #888;
+  --hover: 0.6;
+  --font-main: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs: 15px;
+  --lh: 1.55;
+  --measure: 60ch;
+  --container: 880px;
+  --pad-x: 24px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--bg);
+  color: var(--fg);
+  font: var(--fs)/var(--lh) var(--font-main);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, p, div, span, button, input, select,
+.poem, .details pre {
+  font-size: var(--fs);
+  line-height: var(--lh);
+}
+
+b, strong { font-weight: 600; }
+
+button, input, select {
+  font: inherit;
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: 5px 10px;
+  cursor: pointer;
+  outline: none;
+  transition: opacity 120ms;
+}
+button:hover:not(:disabled),
+select:hover,
+input:hover { opacity: var(--hover); }
+button:disabled { opacity: 0.35; cursor: wait; }
+input[type=search] { min-width: 180px; flex: 1 1 180px; }
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  transition: opacity 120ms;
+}
+a:hover { opacity: var(--hover); }
+
+/* HEADER */
+header {
+  border-bottom: 1px solid var(--line);
+  padding: 24px var(--pad-x) 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+header .title {
+  height: 44px;
+  aspect-ratio: 520.6 / 133.57;
+  margin: 0;
+  background-color: var(--fg);
+  -webkit-mask: url(assets/title.svg) no-repeat center / contain;
+          mask: url(assets/title.svg) no-repeat center / contain;
+  font-size: 0;
+  color: transparent;
+  flex-shrink: 0;
+}
+header .stats {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  text-align: center;
+}
+header .stats b { color: var(--fg); font-weight: 600; }
+header .controls {
+  width: 100%;
+  max-width: var(--container);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* MAIN */
+main {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 var(--pad-x) 48px;
+}
+
+/* CARDS */
+.card {
+  display: grid;
+  grid-template-columns: 110px 1fr 130px;
+  gap: 24px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+}
+.card .thumb {
+  width: 110px;
+  height: 110px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  display: block;
+  transition: opacity 120ms;
+}
+.card .thumb:hover { opacity: var(--hover); }
+.card.expanded { grid-template-columns: 1fr; gap: 20px; }
+.card.expanded .thumb { width: 100%; max-width: 480px; height: auto; }
+
+.card .body { min-width: 0; }
+.card .filename {
+  font-family: var(--font-mono);
+  word-break: break-all;
+  margin-bottom: 10px;
+}
+
+.card .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+}
+.card .meta .kv .k { color: var(--muted); margin-right: 6px; }
+.card .meta .kv .v { color: var(--fg); }
+.card .meta .status { font-weight: 600; }
+.card .meta .status.pending { color: var(--muted); font-weight: 400; }
+
+/* POEM — multilingual.js v2 composite (Times + 학교안심바른바탕) */
+@font-face {
+  font-family: "PoemKoSerif";
+  src: url("assets/HakgyoansimBareonbatangB.ttf") format("truetype");
+  font-weight: normal;
+  font-display: swap;
+}
+.poem {
+  white-space: pre-line;
+  margin: 12px 0;
+  max-width: var(--measure);
+  font-family: "Times New Roman", serif;
+  line-height: 1.6;
+}
+.poem.empty { color: var(--muted); font-family: var(--font-main); line-height: var(--lh); }
+.poem .ml-en { font-family: "Times New Roman", serif; }
+.poem .ml-ko {
+  font-family: "PoemKoSerif", "AppleMyungjo", serif;
+  font-size: 92%;
+  vertical-align: -0.02em;
+}
+
+/* ACTIONS (read-only — only Details remains) */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+.card.expanded .actions {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.actions button { width: 100%; text-align: center; }
+.card.expanded .actions button { width: auto; min-width: 120px; }
+
+/* DETAILS */
+.details { display: none; margin-top: 20px; max-width: var(--measure); }
+.card.expanded .details { display: block; }
+.details h4 {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  font-weight: 400;
+  margin: 18px 0 4px;
+}
+.details h4:first-child { margin-top: 0; }
+.details pre {
+  font-family: inherit;
+  white-space: pre-wrap;
+}
+.details .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.details .tag {
+  font-family: var(--font-mono);
+  border: 1px solid var(--line);
+  padding: 1px 8px;
+}
+.details .error {
+  border-left: 3px solid var(--line);
+  padding-left: 10px;
+}
+
+/* OVERLAY */
+#overlay {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  border: 16px solid var(--line);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  cursor: pointer;
+}
+#overlay.visible { display: flex; }
+#overlay img { max-width: 90vw; max-height: 90vh; object-fit: contain; }
+
+/* EMPTY STATE */
+.empty-state { padding: 60px 0; color: var(--muted); text-align: center; }
+
+/* TABLET (≤ 720px) */
+@media (max-width: 720px) {
+  :root { --pad-x: 16px; }
+  header { padding: 18px var(--pad-x) 14px; gap: 12px; }
+  header .title { height: 36px; }
+  .card {
+    grid-template-columns: 88px 1fr;
+    grid-template-areas:
+      "thumb body"
+      "actions actions";
+    gap: 14px;
+    padding: 20px 0;
+  }
+  .card .thumb-col { grid-area: thumb; }
+  .card .body { grid-area: body; }
+  .card .actions { grid-area: actions; flex-direction: row; flex-wrap: wrap; }
+  .card .actions button { width: auto; flex: 1 1 100px; }
+  .card .thumb { width: 88px; height: 88px; }
+}
+
+/* MOBILE (≤ 480px) — stack thumb / body / actions vertically */
+@media (max-width: 480px) {
+  header .controls { flex-direction: column; align-items: stretch; }
+  header .controls > * { width: 100%; flex: 0 0 auto; }
+  input[type=search] { min-width: 0; }
+
+  .card {
+    grid-template-columns: 1fr;
+    grid-template-areas: "thumb" "body" "actions";
+    gap: 14px;
+  }
+  .card .thumb {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+  .card .actions { flex-direction: row; flex-wrap: wrap; }
+  .card .actions button { width: auto; flex: 1 1 100px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 class=title aria-label="Image Poet">Image Poet</h1>
+  <div class=stats id=stats>LOADING</div>
+  <div class=controls>
+    <input type=search id=filter placeholder="Filter filename">
+    <select id=filter-status>
+      <option value=all>All</option>
+      <option value=ok>OK only</option>
+      <option value=scored>Scored</option>
+    </select>
+  </div>
+</header>
+
+<main>
+  <div id=list></div>
+</main>
+
+<div id=overlay onclick="this.classList.remove('visible')"><img id=overlay-img alt=""></div>
+
+<script src="assets/multilingual.js"></script>
+<script>
+const SET_NAME = 'sample_v2';
+let DATA = { stats: {}, items: [] };
+let EXPANDED = new Set();
+
+const STATUS_ORDER = { ok: 0, validation_failed: 1, pending: 2 };
+
+async function init() {
+  setStats('LOADING');
+  const res = await fetch('api/list_' + SET_NAME + '.json');
+  DATA = await res.json();
+  setStats();
+  render();
+}
+
+function setStats(msg) {
+  const el = document.getElementById('stats');
+  if (msg) { el.textContent = msg; return; }
+  const s = DATA.stats || {};
+  el.innerHTML =
+    `<b>${s.ok || 0}</b> / ${s.total || 0} GENERATED` +
+    `&nbsp;&nbsp;·&nbsp;&nbsp;` +
+    `<b>${s.scored || 0}</b> / ${s.total || 0} SCORED`;
+}
+
+function sortItems(items) {
+  return [...items].sort((a, b) => {
+    const oa = STATUS_ORDER[a.status] ?? 9;
+    const ob = STATUS_ORDER[b.status] ?? 9;
+    if (oa !== ob) return oa - ob;
+    return a.filename.localeCompare(b.filename);
+  });
+}
+
+function render() {
+  const list = document.getElementById('list');
+  const q = document.getElementById('filter').value.trim().toLowerCase();
+  const mode = document.getElementById('filter-status').value;
+  list.innerHTML = '';
+
+  let items = DATA.items || [];
+  items = items.filter(it => {
+    if (q && !it.filename.toLowerCase().includes(q)) return false;
+    if (mode === 'all') return true;
+    if (mode === 'scored') return it.status === 'ok' && it.concept_tags;
+    return it.status === mode;
+  });
+
+  items = sortItems(items);
+
+  if (!items.length) {
+    list.innerHTML = '<div class=empty-state>No images match.</div>';
+    return;
+  }
+
+  for (const it of items) list.appendChild(renderCard(it));
+
+  // Wrap poem text segments by writing system (multilingual.js v2)
+  if (window.Multilingual) {
+    list.querySelectorAll('.poem').forEach(el => {
+      if (!el.classList.contains('empty')) window.Multilingual.wrap(el);
+    });
+  }
+}
+
+function renderCard(it) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  if (EXPANDED.has(it.filename)) card.classList.add('expanded');
+
+  const imgSrc = 'images/' + encodeURIComponent(it.filename);
+  const hasPoem = it.poem_combined && it.poem_combined.trim() !== '';
+  const hasScore = it.concept_tags && it.concept_tags.trim() !== '';
+
+  const statusLabel = it.status === 'ok' ? 'OK' : it.status === 'validation_failed' ? 'FAILED' : 'PENDING';
+  const statusClass = it.status;
+
+  const metaParts = [];
+  metaParts.push(`<span class="status ${statusClass}">${statusLabel}</span>`);
+  if (it.distance) metaParts.push(`<span class="kv"><span class=k>DIST</span><span class=v>${it.distance.toUpperCase()}</span></span>`);
+  if (hasScore) {
+    metaParts.push(`<span class="kv"><span class=k>LIT</span><span class=v>${it.literalness}</span></span>`);
+    metaParts.push(`<span class="kv"><span class=k>RILKE</span><span class=v>${it.rilke}</span></span>`);
+    metaParts.push(`<span class="kv"><span class=k>SIM·C</span><span class=v>${it.sim_concept}</span></span>`);
+    metaParts.push(`<span class="kv"><span class=k>SIM·S</span><span class=v>${it.sim_style}</span></span>`);
+  }
+
+  const poemBlock = hasPoem
+    ? `<div class=poem>${escapeHtml(it.poem_combined)}</div>`
+    : `<div class="poem empty">(not generated yet)</div>`;
+
+  const detailsBlock = `
+    <div class=details>
+      ${it.distance_reason ? `<h4>Distance reason</h4><pre>${escapeHtml(it.distance_reason)}</pre>` : ''}
+      ${it.pressure_vector ? `<h4>Pressure vector</h4><pre>${escapeHtml(it.pressure_vector)}</pre>` : ''}
+      ${it.concept_tags ? `<h4>Concept tags</h4><div class=tags>${it.concept_tags.split(',').map(t => `<span class=tag>${escapeHtml(t.trim())}</span>`).join('')}</div>` : ''}
+      ${it.validation_errors ? `<h4>Validation errors</h4><pre class=error>${escapeHtml(it.validation_errors)}</pre>` : ''}
+      ${it.prompt_version ? `<h4>Prompt version</h4><pre>${escapeHtml(it.prompt_version)}</pre>` : ''}
+      ${it.generated_at ? `<h4>Generated at</h4><pre>${escapeHtml(it.generated_at)}</pre>` : ''}
+    </div>
+  `;
+
+  card.innerHTML = `
+    <div class=thumb-col>
+      <img class=thumb src="${imgSrc}" loading=lazy alt="">
+    </div>
+    <div class=body>
+      <div class=filename>${escapeHtml(it.filename)}</div>
+      <div class=meta>${metaParts.join('')}</div>
+      ${poemBlock}
+      ${detailsBlock}
+    </div>
+    <div class=actions>
+      <button onclick="toggleExpand('${cssEscape(it.filename)}')">${EXPANDED.has(it.filename) ? 'Collapse' : 'Details'}</button>
+    </div>
+  `;
+
+  card.querySelector('img.thumb').addEventListener('click', e => {
+    e.stopPropagation();
+    showOverlay(imgSrc);
+  });
+
+  return card;
+}
+
+function toggleExpand(filename) {
+  if (EXPANDED.has(filename)) EXPANDED.delete(filename);
+  else EXPANDED.add(filename);
+  render();
+}
+
+function showOverlay(src) {
+  document.getElementById('overlay-img').src = src;
+  document.getElementById('overlay').classList.add('visible');
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function cssEscape(s) { return s.replace(/'/g, "\\'"); }
+
+document.getElementById('filter').addEventListener('input', render);
+document.getElementById('filter-status').addEventListener('change', render);
+
+init();
+</script>
+</body>
+</html>
